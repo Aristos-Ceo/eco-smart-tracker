@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useMemo, useRef, useState, useEffect } from 'react';
 import { buildInitialData } from '../data/initialData.js';
 import { loadState, saveState } from '../services/storageService.js';
 import * as sim from '../services/simulationService.js';
@@ -7,7 +7,9 @@ import { computeStats } from '../services/reportService.js';
 const AppContext = createContext(null);
 
 export function AppProvider({ children }) {
-  const [state, setState] = useState(() => loadState() || buildInitialData());
+  const [initial] = useState(() => loadState());
+  const [state, setState] = useState(initial.state);
+  const [notice, setNotice] = useState(initial.notice);
   const ref = useRef(state);
   const [toasts, setToasts] = useState([]);
 
@@ -31,18 +33,16 @@ export function AppProvider({ children }) {
     return res;
   }, [toast]);
 
-  const actions = useMemo(() => ({
-    deposit: (a) => run(sim.deposit, a),
-    demoEvents: () => run(sim.demoEvents),
-    createRequest: (a) => run(sim.createRequest, a),
-    scheduleRequest: (a) => run(sim.scheduleRequest, a),
-    completeCollection: (a) => run(sim.completeCollection, a),
-    createDelivery: (a) => run(sim.createDelivery, a),
-    advanceDelivery: (a) => run(sim.advanceDelivery, a),
-  }), [run]);
+  const actions = useMemo(() => Object.fromEntries([
+    'deposit', 'demoSequence', 'manualObservation', 'recordInspection', 'setOperationalStatus', 'addBin',
+    'createRequest', 'scheduleRequest', 'cancelRequest', 'completeCollection', 'createDelivery', 'advanceDelivery',
+    'updateRecord', 'deleteRecord', 'setCoords', 'clearCoords', 'setCentre', 'loadIllustrativeLayout', 'clearIllustrative',
+  ].map((name) => [name, (a) => run(sim[name], a)])), [run]);
 
-  const resetAll = useCallback(() => {
+  // Restores the complete demonstration dataset. Optionally keeps user-entered map coordinates.
+  const resetAll = useCallback((opts = {}) => {
     const fresh = buildInitialData();
+    if (opts.keepCoords) { fresh.locationCoords = ref.current.locationCoords; fresh.campusCentre = ref.current.campusCentre; }
     ref.current = fresh;
     setState(fresh);
     saveState(fresh);
@@ -50,7 +50,7 @@ export function AppProvider({ children }) {
   }, [toast]);
 
   const stats = useMemo(() => computeStats(state), [state]);
-  const value = useMemo(() => ({ state, stats, actions, resetAll, toasts }), [state, stats, actions, resetAll, toasts]);
+  const value = useMemo(() => ({ state, stats, actions, resetAll, toasts, notice, dismissNotice: () => setNotice(null) }), [state, stats, actions, resetAll, toasts, notice]);
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }
 

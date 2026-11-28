@@ -48,9 +48,9 @@ export function MonthlyChart({ series }) {
   );
 }
 
-export function LocationBar({ rows }) {
+export function LocationBar({ rows, height = 'h-64' }) {
   return (
-    <div className="h-64">
+    <div className={height}>
       <Bar
         data={{ labels: rows.map((r) => r.label), datasets: [{ label: 'Items deposited', data: rows.map((r) => r.items), backgroundColor: '#26734D', borderRadius: 4, maxBarThickness: 22 }] }}
         options={{ responsive: true, maintainAspectRatio: false, indexAxis: 'y', plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, grid }, y: { grid: { display: false } } } }}

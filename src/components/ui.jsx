@@ -1,4 +1,5 @@
-import { Battery, Plug, Cable, Headphones, Inbox, X } from 'lucide-react';
+import { Battery, Plug, Cable, Headphones, Inbox, X, Info, AlertTriangle, ShieldCheck } from 'lucide-react';
+import { SOURCE_LABEL } from '../services/selectors.js';
 
 export const CAT_ICON = { battery: Battery, charger: Plug, cable: Cable, other: Headphones };
 
@@ -76,10 +77,10 @@ export function EmptyState({ icon: Icon = Inbox, title, text }) {
   );
 }
 
-export function Modal({ title, onClose, children }) {
+export function Modal({ title, onClose, children, wide = false }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-navy/50 p-4" onClick={onClose}>
-      <div className="card w-full max-w-md p-5" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
+      <div className={`card max-h-[90vh] w-full overflow-y-auto p-5 ${wide ? 'max-w-2xl' : 'max-w-md'}`} onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
         <div className="mb-4 flex items-center justify-between">
           <h2 className="h-card text-base">{title}</h2>
           <button className="rounded-md p-1 text-muted hover:bg-surface" onClick={onClose} aria-label="Close"><X size={18} /></button>
@@ -91,3 +92,57 @@ export function Modal({ title, onClose, children }) {
 }
 
 export const TableWrap = ({ children }) => <div className="overflow-x-auto"><div className="min-w-full">{children}</div></div>;
+
+// ---- Record source and verification labels (kept separate on purpose) ------------------------
+export const SourceBadge = ({ source }) => <Badge tone={source === 'MANUAL_OBSERVATION' ? 'warn' : 'info'}>{SOURCE_LABEL[source] || source}</Badge>;
+export const VerifiedBadge = ({ verified }) => (verified ? <Badge tone="ok"><ShieldCheck size={12} className="mr-1" />VERIFIED RECORD</Badge> : null);
+export const RecordBadges = ({ rec }) => (
+  <span className="flex flex-wrap items-center gap-1"><SourceBadge source={rec.source} /><VerifiedBadge verified={rec.verified} /></span>
+);
+
+export function Notice({ tone = 'info', icon, title, children, action }) {
+  const Icon = icon || (tone === 'warn' ? AlertTriangle : Info);
+  const cls = { info: 'border-navy/15 bg-navy/5 text-navy', warn: 'border-warn/40 bg-warn/10 text-[#7a500c]', danger: 'border-danger/30 bg-danger/5 text-danger', ok: 'border-success/30 bg-success/5 text-forest' }[tone];
+  return (
+    <div className={`flex items-start gap-3 rounded-xl border p-3.5 text-[13px] leading-relaxed ${cls}`}>
+      <Icon size={17} className="mt-0.5 shrink-0" />
+      <div className="min-w-0 flex-1">{title && <p className="font-semibold">{title}</p>}<div>{children}</div></div>
+      {action}
+    </div>
+  );
+}
+
+export function Tabs({ tabs, value, onChange }) {
+  return (
+    <div className="flex gap-1 overflow-x-auto rounded-xl border border-line bg-white p-1" role="tablist">
+      {tabs.map(([k, label, count]) => (
+        <button key={k} role="tab" aria-selected={value === k} onClick={() => onChange(k)}
+          className={`whitespace-nowrap rounded-lg px-3.5 py-2 text-[13px] font-semibold transition-colors ${value === k ? 'bg-forest text-white' : 'text-ink hover:bg-surface'}`}>
+          {label}{count != null && <span className={`ml-1.5 text-[11px] ${value === k ? 'text-mint' : 'text-muted'}`}>{count}</span>}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export const Chip = ({ active, onClick, children }) => (
+  <button onClick={onClick} className={`btn btn-sm ${active ? 'bg-forest text-white' : 'border border-line bg-white text-ink hover:bg-surface'}`}>{children}</button>
+);
+
+export function ConfirmModal({ title, children, confirmLabel = 'Confirm', danger = false, onConfirm, onClose }) {
+  return (
+    <Modal title={title} onClose={onClose}>
+      <div className="text-sm text-ink">{children}</div>
+      <div className="mt-5 flex justify-end gap-2">
+        <button className="btn-ghost" onClick={onClose}>Cancel</button>
+        <button className={`btn ${danger ? 'bg-danger text-white hover:opacity-90' : 'btn-primary'}`} onClick={() => { onConfirm(); onClose(); }}>{confirmLabel}</button>
+      </div>
+    </Modal>
+  );
+}
+
+export const BatteryNotice = () => (
+  <Notice tone="warn" title="Battery safety">
+    Batteries should be collected in a dedicated, appropriate compartment. Damaged, swollen or leaking batteries need specialised handling and must not be treated as ordinary waste. This prototype does not detect hazardous materials.
+  </Notice>
+);
